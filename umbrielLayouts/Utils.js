@@ -1,0 +1,122 @@
+.pragma library
+
+function toCammelCase(str) {
+  // Split on comma, comma+space, underscore, dash, uppercase letters and numbers after a string of letters:
+  return String(str)
+    .split(/[,|\s_-]|(?=[A-Z])|(?<=[a-zA-Z])(?=\d)/)
+    .map((s, i) => {
+      if (i === 0) return s;
+      return s.toLowerCase().charAt(0).toUpperCase() + s.slice(1);
+    })
+    .join("");
+}
+
+function toTitleCase(str = "") {
+    return String(str)
+        .toLowerCase()
+        .replace(/(?:^|\s)\S/g, (match) => match.toUpperCase());
+}
+
+function strTruncate(str, maxLength) {
+    return str.length > maxLength ? str.slice(0, maxLength - 1) + "..." : str;
+}
+
+function templateStringDataObj({ layoutID = "", layoutName = "", workspaceIndex = "", workspaceName = "", outputName = "", workspaceNamed = false }) {
+    return {
+        layoutID,
+        layoutName,
+        workspaceIndex,
+        workspaceName,
+        workspaceNameOrIndex: workspaceNamed ? workspaceName : workspaceIndex,
+        outputName,
+    };
+}
+
+function parseTemplateStringModifiers(str = "") {
+    return str.match(/(?:[^,(]+(?:\([^)]*\))?)/g)?.map(mod => {
+        const match = mod.trim().match(/^(\w+)(?:\((.*?)\))?$/);
+
+        return match && {
+            name: match[1],
+            arg: match[2]?.replace(", ", ",").split(",").map(arg => arg.trim()) ?? []
+        };
+    }).filter(Boolean) ?? [];
+}
+
+function applyTemplateModifiers(value, mods, workspaceNamed, short = false) {
+    let fValue = value;
+
+    for (const mod of mods) {
+        switch (mod.name) {
+            case "trunc":
+                {
+                    const maxLength = mod.arg?.[0] ?? fValue.length;
+                    if (fValue.length > maxLength)
+                        fValue = fValue.slice(0, maxLength);
+                }
+                break;
+            case "truncCons":
+                {
+                    const stripConsonants = fValue.replace(/[aeiou]/gi, "");
+                    const maxLength = mod.arg?.[0] ?? fValue.length;
+                    if (stripConsonants.length > maxLength)
+                        fValue = stripConsonants.slice(0, maxLength);
+                }
+                break;
+            case "upper":
+                fValue = fValue.toUpperCase();
+                break;
+            case "lower":
+                fValue = fValue.toLowerCase();
+                break;
+            case "title":
+                fValue = toTitleCase(fValue);
+                break;
+            case "pad":
+                {
+                    const length = mod.arg?.[0] ?? 0;
+                    const str = mod.arg?.[1] ?? "";
+                    fValue = fValue.padStart(length, str);
+                }
+                break;
+            case "ifWorkspaceNamed":
+                if (!workspaceNamed)
+                    fValue = "";
+                break;
+            case "ifWorkspaceNotNamed":
+                if (workspaceNamed)
+                    fValue = "";
+                break;
+            case "ifShort":
+                if (!short)
+                    fValue = "";
+                break;
+            case "ifNotShort":
+                if (short)
+                    fValue = "";
+                break;
+        }
+    }
+    return fValue;
+}
+
+function renderTemplateString(str, data, workspaceNamed = false, short = false) {
+    if (str.length === 0)
+        return data.layoutName ?? "";
+
+    const exp = /<(?:"((?:\\.|[^"\\])*)"|([a-zA-Z_$][\w$]*(?:::\w+)?))(?:\s*\[(.*?)\])?>/g;
+
+    return str.replace(exp, (_, string, placeholder, mods) => {
+        let value;
+
+        if (string !== undefined) {
+            value = string.replace(/\\(["\\])/g, "$1");
+        } else {
+            if (!Object.prototype.hasOwnProperty.call(data, placeholder))
+                return "";
+
+            value = String(data[placeholder] ?? "");
+        }
+        return applyTemplateModifiers(value, parseTemplateStringModifiers(mods), workspaceNamed, short);
+    });
+}

@@ -1,0 +1,25 @@
+{
+    "id": "umbrielLayoutHelper",
+    "name": "Umbriel Layout Helper",
+    "description": "Display the active Umbriel layout in your bar. Create custom layout presets and quickly apply them.",
+    "version": "1.0.0",
+    "author": "Uiriansan",
+    "icon": "web_stories",
+    "type": "widget",
+    "capabilities": [
+        "dankbar-widget",
+        "window-management",
+        "umbriel"
+    ],
+    "component": "./Widget.qml",
+    "settings": "./Settings.qml",
+    "requires_dms": ">=2.0.0",
+    "requires": [
+        "umbriel"
+    ],
+    "permissions": [
+        "process",
+        "settings_read",
+        "settings_write"
+    ]
+}
