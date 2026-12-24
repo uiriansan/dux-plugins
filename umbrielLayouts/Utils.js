@@ -1,5 +1,14 @@
 .pragma library
 
+function findSettings(item) {
+    while (item) {
+        if (item.saveValue !== undefined && item.loadValue !== undefined)
+            return item;
+        item = item.parent;
+    }
+    return null;
+}
+
 function toCammelCase(str) {
   // Split on comma, comma+space, underscore, dash, uppercase letters and numbers after a string of letters:
   return String(str)
@@ -17,8 +26,13 @@ function toTitleCase(str = "") {
         .replace(/(?:^|\s)\S/g, (match) => match.toUpperCase());
 }
 
-function strTruncate(str, maxLength) {
-    return str.length > maxLength ? str.slice(0, maxLength - 1) + "..." : str;
+function strTruncate(str, maxLength, elide = true, elideStr = "…") {
+    if (maxLength > 0 && str.length > maxLength && str.length > maxLength - (elide ? elideStr.length : 0)) {
+        str = str.slice(0, maxLength - (elide ? elideStr.length : 1));
+        if (elide)
+            str = str.trim() + elideStr;
+    }
+    return str;
 }
 
 function templateStringDataObj({ layoutID = "", layoutName = "", workspaceIndex = "", workspaceName = "", outputName = "", workspaceNamed = false }) {
@@ -43,7 +57,7 @@ function parseTemplateStringModifiers(str = "") {
     }).filter(Boolean) ?? [];
 }
 
-function applyTemplateModifiers(value, mods, workspaceNamed, short = false) {
+function applyTemplateModifiers(value, mods, workspaceNamed, short) {
     let fValue = value;
 
     for (const mod of mods) {
@@ -51,16 +65,16 @@ function applyTemplateModifiers(value, mods, workspaceNamed, short = false) {
             case "trunc":
                 {
                     const maxLength = mod.arg?.[0] ?? fValue.length;
-                    if (fValue.length > maxLength)
-                        fValue = fValue.slice(0, maxLength);
+                    const suffix = mod.arg?.[1].trim() ?? null;
+                    fValue = strTruncate(fValue, maxLength);
                 }
                 break;
             case "truncCons":
                 {
-                    const stripConsonants = fValue.replace(/[aeiou]/gi, "");
                     const maxLength = mod.arg?.[0] ?? fValue.length;
-                    if (stripConsonants.length > maxLength)
-                        fValue = stripConsonants.slice(0, maxLength);
+                    const suffix = mod.arg?.[1].trim() ?? null;
+                    const stripConsonants = fValue.replace(/[aeiou]/gi, "");
+                    fValue = strTruncate(stripConsonants, maxLength);
                 }
                 break;
             case "upper":

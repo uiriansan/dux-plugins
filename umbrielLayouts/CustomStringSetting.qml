@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import QtQuick.Layouts
 import qs.DCommon.Widgets
+import "Utils.js" as Utils
 
 Column {
     id: root
@@ -21,17 +22,8 @@ Column {
 
     property bool isInitialized: false
 
-    function findSettings(item) {
-        while (item) {
-            if (item.saveValue !== undefined && item.loadValue !== undefined)
-                return item;
-            item = item.parent;
-        }
-        return null;
-    }
-
     function loadValue() {
-        const settings = findSettings(root.parent);
+        const settings = Utils.findSettings(root.parent);
         if (settings && settings.pluginService) {
             const loadedValue = settings.loadValue(settingKey, defaultValue);
             if (textField.activeFocus && isInitialized)
@@ -52,7 +44,7 @@ Column {
         if (textField.text === value)
             return;
         value = textField.text;
-        const settings = root.findSettings(root.parent);
+        const settings = Utils.findSettings(root.parent);
         if (settings)
             settings.saveValue(settingKey, value);
     }
