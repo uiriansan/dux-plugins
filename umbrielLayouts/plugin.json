@@ -5,13 +5,17 @@
     "version": "1.0.0",
     "author": "Uiriansan",
     "icon": "web_stories",
-    "type": "widget",
     "capabilities": [
         "dankbar-widget",
         "window-management",
         "umbriel"
     ],
+    "type": "widget",
     "component": "./Widget.qml",
+    "dash": {
+        "icon": "web_stories",
+        "title": "Umbriel Preset Editor"
+    },
     "settings": "./Settings.qml",
     "requires_dms": ">=2.0.0",
     "requires": [

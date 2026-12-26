@@ -122,12 +122,4 @@ PluginSettings {
     //         }
     //     }
     // }
-
-    property bool modalOpened: false
-
-    ModalWindow {
-        active: root.modalOpened
-        output: root.parentScreen
-        onClose: root.modalOpened = false
-    }
 }

@@ -26,13 +26,13 @@ Rectangle {
             delegate: Rectangle {
                 x: viewport.width * modelData.x
                 y: viewport.height * modelData.y
-                width: viewport.width* modelData.w
-                height: viewport.height* modelData.h
+                width: viewport.width * modelData.w
+                height: viewport.height * modelData.h
                 radius: Math.min(root.width / 10, 6)
                 z: modelData.z || 0
                 opacity: modelData.opacity ?? 1.0
-                color: modelData.accent ? Qt.alpha(Theme.primary, root.isSelected ? 0.75 : 0.35) : Qt.alpha(Theme.surfaceText, root.isHovered ? 0.2 : 0.1)
-                border.color: modelData.accent ? Qt.alpha(Theme.primary, root.isSelected ? 0.95 : 0.55) : Qt.alpha(Theme.outline, 0.55)
+                color: modelData.accent ? Qt.alpha(Theme.primary, root.isHovered || root.isSelected ? 0.95 : 0.60) : Qt.alpha(Theme.surfaceText, root.isHovered ? 0.75 : 0.5)
+                border.color: modelData.accent ? Qt.alpha(Theme.primary, root.isSelected || root.isHovered ? 1.0 : 0.75) : Qt.alpha(Theme.outline, 1.0)
                 border.width: 1
             }
         }

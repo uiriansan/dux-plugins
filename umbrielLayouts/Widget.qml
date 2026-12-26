@@ -45,14 +45,14 @@ PluginComponent {
     readonly property string finalWorkspaceLabelHorizontal: pluginData.workspaceLabelType === "index" ? workspaceIndex.toString() : (pluginData.workspaceLabelType === "short" ? shortWorkspaceName : workspaceName)
     readonly property string finalWorkspaceLabelVertical: pluginData.workspaceLabelType === "index" ? workspaceIndex.toString() : (pluginData.workspaceLabelType === "short" ? shortWorkspaceName : shortWorkspaceName)
 
-    function getWidgetLabel(short = false) {
+    function getWidgetLabel(short = false, maxLength = pluginData.maxLabelLength || 25) {
         return Utils.renderTemplateString(pluginData.labelTemplate ?? "", Utils.templateStringDataObj({
             layoutID,
             layoutName: layoutLabel,
             workspaceIndex,
             workspaceName,
             outputName
-        }), workspaceNamed, short);
+        }), workspaceNamed, short, maxLength);
     }
 
     horizontalBarPill: Component {
@@ -62,7 +62,7 @@ PluginComponent {
             spacing: Theme.spacingXS
 
             DIcon {
-                visible: !(pluginData.widgetUseBuiltInIcons ?? true)
+                visible: (pluginData.displayIcon ?? true) && !(pluginData.widgetUseBuiltInIcons ?? true)
                 name: root.iconName
                 size: Number(pluginData.widgetIconSize) || root.iconSize
                 color: Theme.primary
@@ -70,9 +70,9 @@ PluginComponent {
             }
 
             LayoutIcon {
-                visible: pluginData.widgetUseBuiltInIcons ?? true
+                visible: (pluginData.displayIcon ?? true) && (pluginData.widgetUseBuiltInIcons ?? true)
                 layoutID: root.layoutID
-                isHovered: false
+                isHovered: true
                 isSelected: true
                 width: Number(pluginData.widgetIconSize) || root.iconSize
                 height: width * (3 / 4)
@@ -80,13 +80,12 @@ PluginComponent {
             }
 
             StyledText {
-                property string label: root.getWidgetLabel()
-
                 visible: pluginData.displayLabel ?? true
-                text: label.length > (pluginData.maxLabelLength || 25) ? label.slice(0, (pluginData.maxLabelLength || 25)) + "…" : label
+                text: root.getWidgetLabel()
                 font.pixelSize: Number(pluginData.widgetLabelSize) || Theme.fontSizeSmall
                 color: Theme.surfaceText
                 wrapMode: Text.NoWrap
+                textFormat: Text.RichText
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -95,88 +94,85 @@ PluginComponent {
     verticalBarPill: Component {
         id: vpill
 
+        // Ugly ass code incoming...
         Column {
+            id: vpillColumn
             visible: CompositorService.isUmbriel
-            spacing: 2
+            spacing: vpillLabel.orientation === "h" ? 2 : Theme.spacingXS
 
             DIcon {
-                visible: !(pluginData.widgetUseBuiltInIcons ?? true)
+                visible: (pluginData.displayIcon ?? true) && !(pluginData.widgetUseBuiltInIcons ?? true)
                 name: root.iconName
                 size: Number(pluginData.widgetIconSize) || root.iconSize
                 color: Theme.primary
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.horizontalCenter: vpillColumn.horizontalCenter
             }
 
             LayoutIcon {
-                visible: pluginData.widgetUseBuiltInIcons ?? true
+                visible: (pluginData.displayIcon ?? true) && (pluginData.widgetUseBuiltInIcons ?? true)
                 layoutID: root.layoutID
                 isHovered: false
                 isSelected: true
                 width: Number(pluginData.widgetIconSize) || root.iconSize
                 height: width * (3 / 4)
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
-
-            TextMetrics {
-                id: vpillMetrics
-                font: vpillLabel.font
-            }
-
-            property string label: root.getWidgetLabel(true)
-            onLabelChanged: updateLabelTruncate()
-
-            function updateLabelTruncate() {
-                // Truncate the label without slicing characters in half nor adding elide
-
-                const chars = Array.from(label);
-
-                if (vpillLabel.orientation !== "h") {
-                    if (vpillLabel.orientation === "vs") {
-                        vpillLabel.text = chars.join("\n");
-                    } else {
-                        vpillLabel.text = label;
-                    }
-                    return;
-                }
-
-                while (chars.length > 0) {
-                    vpillMetrics.text = chars.join("");
-                    if (vpillMetrics.advanceWidth <= vpillLabel.width) {
-                        vpillLabel.text = vpillMetrics.text;
-                        return;
-                    }
-                    chars.pop();
-                }
-                vpillLabel.text = "";
+                anchors.horizontalCenter: vpillColumn.horizontalCenter
             }
 
             Item {
-                implicitWidth: vpillLabel.rotation === 0 ? vpillLabel.width : vpillLabel.height
-                implicitHeight: vpillLabel.rotation === 0 ? vpillLabel.height : vpillLabel.width
-                anchors.horizontalCenter: parent.horizontalCenter
+                width: vpillColumn.width
+                visible: pluginData.displayLabel ?? true
+                height: vpillLabel.orientation === "h" ? vpillLabel.implicitHeight : vpillLabel.implicitWidth
+                anchors.horizontalCenter: vpillColumn.horizontalCenter
 
                 StyledText {
                     id: vpillLabel
 
                     readonly property string orientation: pluginData.labelOrientation || "h"
 
-                    width: orientation === "vs" ? font.pixelSize : barThickness - 5
-                    visible: pluginData.displayLabel ?? true
+                    width: orientation === "h" ? barThickness - 5 : contentWidth
                     horizontalAlignment: Text.AlignHCenter
-                    wrapMode: orientation === "vs" ? Text.WrapAnywhere : Text.NoWrap
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideNone
                     clip: true
                     font.pixelSize: Number(pluginData.widgetLabelSize) || Theme.fontSizeSmall
                     color: Theme.surfaceText
+                    textFormat: Text.RichText
                     rotation: orientation === "vl" ? -90 : (orientation === "vr" ? 90 : 0)
-                    lineHeight: orientation === "vs" ? (pluginData.stackedLabelLineHeight ?? 100) / 100 : 1.0
                     anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.centerIn: parent
 
-                    onWidthChanged: updateLabelTruncate()
                     onFontChanged: updateLabelTruncate()
-                    onRotationChanged: updateLabelTruncate()
                     onOrientationChanged: updateLabelTruncate()
                     Component.onCompleted: updateLabelTruncate()
+
+                    TextMetrics {
+                        id: vpillMetrics
+                        font: vpillLabel.font
+                    }
+
+                    property string label: root.getWidgetLabel(true)
+                    onLabelChanged: updateLabelTruncate()
+
+                    function updateLabelTruncate() {
+                        // Truncate the label without slicing characters in half nor adding elide
+
+                        const chars = Array.from(label);
+
+                        if (vpillLabel.orientation !== "h") {
+                            vpillLabel.text = label;
+                            return;
+                        }
+
+                        while (chars.length > 0) {
+                            vpillMetrics.text = chars.join("");
+                            if (vpillMetrics.advanceWidth <= vpillLabel.width) {
+                                vpillLabel.text = vpillMetrics.text;
+                                return;
+                            }
+                            chars.pop();
+                        }
+                        vpillLabel.text = "";
+                    }
                 }
             }
         }
@@ -249,9 +245,7 @@ PluginComponent {
                         iconName: "new_window"
                         text: "Save current"
 
-                        onClicked: {
-                            root.modalOpened = !root.modalOpened;
-                        }
+                        onClicked: root.openPresetDialog()
                     }
                 }
 
@@ -261,7 +255,6 @@ PluginComponent {
                     cellWidth: popoutContent.width / 4
                     cellHeight: cellWidth
 
-                    // model: [, ...Layouts.defaults]
                     model: Layouts.defaults
 
                     delegate: StyledRect {
@@ -320,11 +313,18 @@ PluginComponent {
     popoutWidth: 400
     popoutHeight: 500
 
-    property bool modalOpened: false
+    function openPresetDialog() {
+        presetDialog.open(root.layoutID);
+        closePopoutImmediately();
+    }
 
-    ModalWindow {
-        active: root.modalOpened
-        output: root.parentScreen
-        onClose: root.modalOpened = false
+    PresetDialog {
+        id: presetDialog
+
+        onSubmitted: (name, layoutID) => {
+            console.error(name, layoutID);
+            root.triggerPopout();
+        }
+        onDismiss: {}
     }
 }

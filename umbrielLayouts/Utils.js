@@ -57,8 +57,12 @@ function parseTemplateStringModifiers(str = "") {
     }).filter(Boolean) ?? [];
 }
 
-function applyTemplateModifiers(value, mods, workspaceNamed, short) {
+function applyTemplateModifiers(value, mods, workspaceNamed, short, maxLength) {
     let fValue = value;
+
+    let makeBold = false;
+    let fontWeight;
+    let makeItalic = false;
 
     for (const mod of mods) {
         switch (mod.name) {
@@ -109,12 +113,25 @@ function applyTemplateModifiers(value, mods, workspaceNamed, short) {
                 if (short)
                     fValue = "";
                 break;
+            case "bold":
+                makeBold = true;
+                fontWeight = mod.arg?.[0] ?? 600;
+                break;
+            case "italic":
+                makeItalic = true;
+                break;
         }
+    }
+    fValue = strTruncate(fValue, maxLength);
+
+    if (makeBold || makeItalic) {
+        const spanEl = `<span style="${makeBold ? 'font-weight: ' + String(fontWeight) + ';' : ''} ${makeItalic ? 'font-style: italic;' : ''}">`;
+        fValue = `${spanEl}${fValue}</span>`
     }
     return fValue;
 }
 
-function renderTemplateString(str, data, workspaceNamed = false, short = false) {
+function renderTemplateString(str, data, workspaceNamed = false, short = false, maxLength = -1) {
     if (str.length === 0)
         return data.layoutName ?? "";
 
@@ -124,13 +141,16 @@ function renderTemplateString(str, data, workspaceNamed = false, short = false) 
         let value;
 
         if (string !== undefined) {
-            value = string.replace(/\\(["\\])/g, "$1");
+            // Remove HTML tags
+            value = string.replace(/((?:<[^>]+>)|(?:&[a-zA-Z0-9#]+;))/g, "");
+            // Remove quote escapes:
+            value = value.replace(/\\(["\\])/g, "$1");
         } else {
             if (!Object.prototype.hasOwnProperty.call(data, placeholder))
                 return "";
 
             value = String(data[placeholder] ?? "");
         }
-        return applyTemplateModifiers(value, parseTemplateStringModifiers(mods), workspaceNamed, short);
+        return applyTemplateModifiers(value, parseTemplateStringModifiers(mods), workspaceNamed, short, maxLength);
     });
 }

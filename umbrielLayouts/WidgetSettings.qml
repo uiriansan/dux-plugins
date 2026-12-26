@@ -34,7 +34,7 @@ Column {
         defaultValue: true
     }
 
-    CustomSliderSetting {
+    SliderSetting {
         id: maxLabelLength
         settingKey: "maxLabelLength"
         label: "Max label length"
@@ -118,27 +118,29 @@ Column {
                     <h4>Modifiers</h4>
                     <p>You cad add any number of modifiers to the placeholders listed above by wrapping them in <code>"[]"</code>. Some modifiers require arguments, which are passed inside <code>"()"</code>.</p>
                     <ul>
-                        <li><code>[trunc(n, str?)]</code>: truncate the string to <code>n</code> characters and append <code>str</code> to the end, if provided;</li>
-                        <li><code>[truncCons(n, str?)]</code>: same as <code>trunc</code>, but includes only consonants;</li>
+                        <li><code>[trunc(n, str?)]</code>: truncate the placeholder to <code>n</code> characters and append <code>str</code> to the end, if provided;</li>
+                        <li><code>[truncCons(n, str?)]</code>: same as <code>trunc</code>, but outputs only consonants;</li>
                         <li><code>[upper]</code>: convert all characters to upper case;</li>
                         <li><code>[lower]</code>: convert all characters to lower case;</li>
-                        <li><code>[title]</code>: convert the string to <code>Title Case</code>;</li>
+                        <li><code>[title]</code>: convert the placeholder to <code>Title Case</code>;</li>
                         <li><code>[pad(n, str)]</code>: add <code>str</code> before the placeholder until it reaches a total length of <code>n</code>;</li>
                         <li><code>ifWorkspaceNamed</code>: only display the placeholder if the active workspace is named;</li>
                         <li><code>ifWorkspaceNotNamed</code>: the opposite of <code>ifWorkspaceNamed</code>;</li>
                         <li><code>ifShort</code>: only display the placeholder in the small widget version (i.e., vertical bar);</li>
-                        <li><code>ifNotShort</code>: the opposite of <code>ifShort</code>.</li>
+                        <li><code>ifNotShort</code>: the opposite of <code>ifShort</code>;</li>
+                        <li><code>bold(weight?)</code>: make the placeholder bold or set a custom font <code>weight</code>;</li>
+                        <li><code>italic</code>: make the placeholder italic</li>
                     </ul>
                     <p>"?" are optional.</p>
 
                     <h4>Examples</h4>
                     <code>
                         &lt;layoutName&gt;<br/>
-                        &lt;layoutName[title]&gt;<br/>
+                        &lt;layoutName[title, bold(600)]&gt;<br/>
                         &lt;layoutName[truncCons(3)]&gt;<br/>
                         &lt;workspaceName[trunc(5, …)]&gt;<br/>
                         Workspace &lt;workspaceIndex[pad(3, 0)]&gt;<br/>
-                        &lt;outputName[upper]&gt;<br/>
+                        &lt;outputName[upper, italic]&gt;<br/>
                         &lt;"Workspace "[ifWorkspaceNotNamed]&gt; ...<br/>
                         &lt;"Workspace "[ifNotShort]&gt;&lt;"WS-"[ifShort]&gt; ...<br/>
                         &lt;workspaceNameOrIndex[title]&gt;
@@ -150,7 +152,29 @@ Column {
         }
     }
 
-    CustomSelectionSetting {
+    SelectionSetting {
+        id: labelOrientation
+        settingKey: "labelOrientation"
+        label: "Label orientation"
+        description: "How to orient the widget label in vertical bars."
+        options: [
+            {
+                label: "Horizontal",
+                value: "h"
+            },
+            {
+                label: "Vertical (left)",
+                value: "vl"
+            },
+            {
+                label: "Vertical (right)",
+                value: "vr"
+            },
+        ]
+        defaultValue: "h"
+    }
+
+    SelectionSetting {
         settingKey: "widgetLabelSize"
         label: "Label size"
         options: [
@@ -174,7 +198,7 @@ Column {
         defaultValue: String(Theme.fontSizeSmall)
     }
 
-    CustomSelectionSetting {
+    SelectionSetting {
         settingKey: "widgetIconSize"
         label: "Icon size"
         options: [
@@ -214,40 +238,10 @@ Column {
     //     }
     // }
 
-    CustomSelectionSetting {
-        id: labelOrientation
-        settingKey: "labelOrientation"
-        label: "Label orientation"
-        description: "How to orient the widget label. \"stack\" stacks the characters on top of each other."
-        options: [
-            {
-                label: "Horizontal",
-                value: "h"
-            },
-            {
-                label: "Vertical (left)",
-                value: "vl"
-            },
-            {
-                label: "Vertical (right)",
-                value: "vr"
-            },
-            {
-                label: "Vertical (stacked)",
-                value: "vs"
-            },
-        ]
-        defaultValue: "h"
-    }
-
-    CustomSliderSetting {
-        visible: labelOrientation.value === "vs"
-        settingKey: "stackedLabelLineHeight"
-        label: "Stacked label line height"
-        minimum: 50
-        maximum: 150
-        unit: " %"
-        defaultValue: 100
+    ToggleSetting {
+        settingKey: "displayIcon"
+        label: "Display icon"
+        defaultValue: true
     }
 
     ToggleSetting {

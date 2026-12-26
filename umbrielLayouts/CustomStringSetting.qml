@@ -1,3 +1,7 @@
+/*
+ * https://github.com/duxlabs-dev/dux-shell/blob/master/quickshell/Modules/Plugins/StringSetting.qml
+ */
+
 import QtQuick
 import qs.Common
 import QtQuick.Layouts
